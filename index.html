@@ -1,1 +1,791 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fuja do Monstro — Edição das 6 Fases</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#070a14;--panel:rgba(13,18,38,.96);--accent:#5865f2;--text:#fff}
+body{margin:0;background:radial-gradient(circle at 50% 0%,#200b2e 0%,#090514 55%,#030208 100%);
+color:var(--text);font-family:Inter,Arial,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:auto}
+#gameContainer{position:relative;width:min(1100px,96vw);margin:20px auto}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#11162a;border:2px solid #ff0055;border-radius:16px;box-shadow:0 0 45px rgba(255,0,85,.32),0 18px 60px #0008}
+#hud{position:absolute;top:14px;left:18px;right:18px;display:flex;gap:8px;justify-content:space-between;pointer-events:none;font-size:14px;font-weight:800;text-shadow:2px 2px #000;z-index:2;flex-wrap:wrap}
+.hudBox{background:#070a14cc;border:1px solid #ffffff18;border-radius:10px;padding:6px 10px;backdrop-filter:blur(5px);pointer-events:auto}
+.hudBtn{cursor:pointer;margin:0;transition:.15s}
+.hudBtn:hover{background:#ff0055;border-color:#ff0055}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:rgba(12, 3, 20, 0.92);border-radius:15px;text-align:center;padding:24px;z-index:5}
+.hidden{display:none!important}
+h1{color:#ff0055;font-size:clamp(34px,6vw,62px);margin:0 0 8px;text-shadow:0 0 25px #ff0055aa, 0 0 50px #ff005544}
+h2{font-size:32px;margin:6px}
+p{color:#d0d4e6;max-width:650px;line-height:1.55}
+button{background:linear-gradient(135deg,#ff0055,#7a00ff);color:#fff;border:0;padding:12px 22px;border-radius:10px;font-size:15px;font-weight:800;cursor:pointer;margin:6px;box-shadow:0 7px 20px #0005;transition:.15s}
+button:hover{transform:translateY(-2px) scale(1.02);filter:brightness(1.1)}
+button:disabled{opacity:0.5;cursor:not-allowed;transform:none!important;filter:none!important}
+button.secondary{background:#221538;border:1px solid #ffffff22}
+.menuButtons{display:flex;flex-wrap:wrap;justify-content:center;margin-top:10px}
+#shop,#mapSelect,#stageSelect,#accessoryPanel,#rankingPanel{position:absolute;inset:5%;background:var(--panel);border:1px solid #ffffff18;border-radius:18px;padding:22px;z-index:10;overflow:auto;box-shadow:0 20px 80px #0009}
+.panelHeader{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.panelHeader h2{margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:18px}
+.card{background:#11162a;border:1px solid #ffffff12;border-radius:14px;padding:14px;text-align:center;position:relative}
+.swatch{height:72px;border-radius:12px;margin-bottom:10px;box-shadow:inset 0 0 25px #0004}
+.card small{display:block;color:#aeb5d0;margin:5px 0 10px}
+.card button{width:100%;margin:3px 0}
+.badge{display:inline-block;padding:4px 8px;border-radius:20px;background:#381d52;color:#e2cfff;font-size:12px}
+.badge.easy{background:#1b4332;color:#74c69d}
+.badge.medium{background:#5c3d11;color:#ffb703}
+.badge.hard{background:#4a0e17;color:#ff4d6d}
+.mapPreview{height:70px;border-radius:10px;margin-bottom:10px}
+.help{font-size:14px;color:#9da6c4}
 
+/* RANKING & FORM */
+.scoreInputGroup{display:flex;gap:10px;margin:15px 0 5px;justify-content:center;width:100%;max-width:400px}
+.scoreInputGroup input{flex:1;background:#1a0f30;border:1px solid #ffffff33;border-radius:10px;padding:10px 15px;color:#fff;font-size:16px;outline:none;text-align:center}
+.scoreInputGroup input:focus{border-color:#ff0055}
+.rankingList{width:100%;max-width:500px;margin:20px auto 0;display:flex;flex-direction:column;gap:8px}
+.rankingItem{display:flex;justify-content:space-between;align-items:center;background:#140b24;border:1px solid #ffffff10;padding:12px 18px;border-radius:12px;font-weight:700}
+.rankingItem.top1{border-color:#ffd32a;background:linear-gradient(90deg,#2b200a,#140b24)}
+
+/* LOBBY */
+#lobby{position:absolute;inset:4%;background:linear-gradient(145deg,rgba(31,10,48,.98),rgba(10,4,22,.98));border:1px solid #ffffff18;border-radius:20px;padding:24px;z-index:12;overflow:auto;box-shadow:0 25px 90px #000b}
+.lobbyTop{display:flex;justify-content:space-between;align-items:center;gap:15px;border-bottom:1px solid #ffffff12;padding-bottom:14px}
+.lobbyTop h2{margin:0;font-size:28px}
+.lobbyGrid{display:grid;grid-template-columns:1.25fr .75fr;gap:18px;margin-top:18px}
+.lobbyPanel{background:#140b24;border:1px solid #ffffff10;border-radius:16px;padding:18px}
+.lobbyPanel h3{margin:0 0 12px}
+.characterGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}
+.characterCard{background:#1a0f30;border:2px solid transparent;border-radius:14px;padding:12px;text-align:center;cursor:pointer;transition:.15s}
+.characterCard:hover{transform:translateY(-3px);border-color:#ffffff28}
+.characterCard.selected{border-color:#ff0055;box-shadow:0 0 22px #ff005555}
+.characterAvatar{height:120px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border-radius:12px;background:linear-gradient(180deg,#24123d,#0d061c)}
+.avatar{width:78px;height:88px;position:relative;filter:drop-shadow(0 8px 10px #0008);transform:translateY(7px)}
+.avatar .head{position:absolute;width:58px;height:58px;left:10px;top:0;border-radius:48% 48% 45% 45%;background:var(--skin);border:3px solid var(--outline)}
+.avatar .hair{position:absolute;width:62px;height:27px;left:8px;top:-4px;border-radius:55% 55% 30% 25%;background:var(--hair);transform:rotate(-4deg)}
+.avatar .eye{position:absolute;width:8px;height:11px;top:27px;border-radius:50%;background:#07101a;z-index:3}
+.avatar .eye.left{left:24px}.avatar .eye.right{right:24px}
+.avatar .body{position:absolute;width:72px;height:48px;left:3px;top:48px;border-radius:22px 22px 10px 10px;background:var(--clothes);border:3px solid var(--outline)}
+.avatar .badge{position:absolute;z-index:4;left:29px;top:55px;width:20px;height:20px;padding:0;border-radius:50%;background:var(--accent);border:2px solid #fff6}
+.avatar .arm{position:absolute;width:15px;height:38px;top:52px;border-radius:12px;background:var(--skin);border:3px solid var(--outline);z-index:-1}
+.avatar .arm.left{left:-5px;transform:rotate(12deg)}.avatar .arm.right{right:-5px;transform:rotate(-12deg)}
+.avatar .hair:after{content:"";position:absolute;right:-5px;top:7px;width:22px;height:20px;background:var(--hair);border-radius:0 80% 20% 40%;transform:rotate(18deg)}
+.characterCard small{display:block;color:#aeb5d0;margin-top:5px}
+.stat{background:#1a0f30;padding:12px;border-radius:10px;display:flex;justify-content:space-between;margin-bottom:8px}
+.lobbyActions{text-align:center;margin-top:18px}
+.ready{font-size:14px;color:#9da6c4;margin:8px}
+@media(max-width:800px){.lobbyGrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="gameContainer">
+<canvas id="game" width="1100" height="620"></canvas>
+
+<div id="hud">
+  <span class="hudBox">🚩 Fase: <span id="currentStageHud">1</span></span>
+  <span class="hudBox">🪙 Pontos: <span id="score">0</span>/<span id="targetScoreHud">30</span></span>
+  <span class="hudBox">⏱️ Tempo: <span id="time">0</span>s/<span id="targetTimeHud">20</span>s</span>
+  <span class="hudBox">🛍️ Moedas: <span id="coins">0</span></span>
+  <span class="hudBox">🛡️ Escudo: <span id="shieldStatus">Off</span></span>
+  <span class="hudBox">🗺️ <span id="mapName">Templo Vulcânico</span></span>
+  <button class="hudBox hudBtn" id="audioToggleBtn" onclick="toggleAudio()">🔊 Som</button>
+  <button class="hudBox hudBtn" onclick="quitToMenu()">🏠 Menu</button>
+</div>
+
+<div id="menu" class="overlay">
+  <h1>FUJA DO MONSTRO</h1>
+  <p>Supere as 6 fases, ganhe acessórios exclusivos e domine o ranking!</p>
+  <p><b>WASD</b> ou <b>setas</b> para movimentar • <b>ESPAÇO</b> pausa • <b>ESC</b> menu</p>
+  <div class="menuButtons">
+    <button onclick="openStageSelect()">🚩 MODO FASES (6 FASES)</button>
+    <button class="secondary" onclick="openLobby()">🎮 LOBBY</button>
+    <button class="secondary" onclick="openAccessoryPanel()">💍 ACESSÓRIOS</button>
+    <button class="secondary" onclick="openShop()">🛍️ LOJA SKINS</button>
+    <button class="secondary" onclick="openRanking()">🏆 RANKING</button>
+  </div>
+</div>
+
+<div id="pauseMenu" class="overlay hidden">
+  <h2>⏸️ JOGO PAUSADO</h2>
+  <p>Pressione <b>ESPAÇO</b> para continuar jogando.</p>
+  <button onclick="togglePause()">RETOMAR PARTIDA</button>
+  <button class="secondary" onclick="quitToMenu()">🏠 SAIR PARA O MENU</button>
+</div>
+
+<div id="stageCleared" class="overlay hidden">
+  <h2 style="color:#2ed573">🎉 FASE CONCLUÍDA!</h2>
+  <p id="stageClearedMsg">Você dominou esta fase!</p>
+  <div id="rewardBox" style="background:#1a0f30;border:2px solid #ffd32a;border-radius:14px;padding:15px;margin:12px 0;max-width:400px">
+    <h3 style="margin:0 0 5px;color:#ffd32a">🎁 NOVO ACESSÓRIO DESBLOQUEADO!</h3>
+    <b id="rewardName" style="font-size:18px"></b>
+    <p id="rewardDesc" style="font-size:14px;margin:5px 0 0;color:#d0d4e6"></p>
+  </div>
+  <div class="menuButtons">
+    <button id="nextStageBtn" onclick="startNextStage()">PRÓXIMA FASE ➔</button>
+    <button class="secondary" onclick="openStageSelect()">MENU DE FASES</button>
+    <button class="secondary" onclick="quitToMenu()">🏠 MENU PRINCIPAL</button>
+  </div>
+</div>
+
+<div id="gameOver" class="overlay hidden">
+  <h2>💀 VOCÊ FOI PEGO!</h2>
+  <p>Resultado na Fase <span id="finalStageNumber">1</span></p>
+  <h2>🪙 <span id="finalScore">0</span> Pontos</h2>
+  <p>Tempo de reação: <span id="finalTime">0</span>s</p>
+
+  <div id="saveScoreForm" class="scoreInputGroup">
+    <input type="text" id="playerName" maxlength="12" placeholder="Digite seu nome..." />
+    <button id="saveScoreBtn" onclick="savePlayerScore()">SALVAR</button>
+  </div>
+
+  <div class="menuButtons">
+    <button onclick="startGame(currentStageIndex)">TENTAR NOVAMENTE</button>
+    <button class="secondary" onclick="openStageSelect()">ESCOLHER FASE</button>
+    <button class="secondary" onclick="openRanking()">🏆 RANKING</button>
+    <button class="secondary" onclick="quitToMenu()">🏠 MENU PRINCIPAL</button>
+  </div>
+</div>
+
+<div id="stageSelect" class="hidden">
+  <div class="panelHeader"><h2>🚩 Seleção de Fases</h2></div>
+  <p class="help">Fases 1-2: Fáceis | Fases 3-4: Média Dificuldade | Fases 5-6: Difíceis</p>
+  <div id="stageGrid" class="grid"></div>
+  <button class="secondary" style="margin-top:15px" onclick="closeStageSelect()">FECHAR</button>
+</div>
+
+<div id="accessoryPanel" class="hidden">
+  <div class="panelHeader"><h2>💍 Seus Acessórios Recompensa</h2></div>
+  <p class="help">Passe as fases para desbloquear relíquias passivas que facilitam sua fuga!</p>
+  <div id="accessoryGrid" class="grid"></div>
+  <button class="secondary" style="margin-top:15px" onclick="closeAccessoryPanel()">FECHAR</button>
+</div>
+
+<div id="rankingPanel" class="hidden">
+  <div class="panelHeader"><h2>🏆 Hall da Fama - Top 5</h2></div>
+  <p class="help">Os melhores corredores salvos neste navegador.</p>
+  <div id="rankingListContainer" class="rankingList"></div>
+  <button class="secondary" style="margin-top:20px" onclick="closeRanking()">FECHAR</button>
+</div>
+
+<div id="lobby" class="hidden">
+  <div class="lobbyTop">
+    <h2>🎮 LOBBY — ESCOLHA SEU PERSONAGEM</h2>
+    <span class="badge">Ajustes do Jogador</span>
+  </div>
+  <div class="lobbyGrid">
+    <div class="lobbyPanel">
+      <h3>👤 Personagens</h3>
+      <div id="characterGrid" class="characterGrid"></div>
+    </div>
+    <div class="lobbyPanel">
+      <h3>📋 Seu personagem</h3>
+      <div id="selectedCharacterInfo"></div>
+      <h3 style="margin-top:18px">🗺️ Arena Atual</h3>
+      <div class="stat"><span>Mapa</span><b id="lobbyMapName">Templo Vulcânico</b></div>
+      <button class="secondary" style="width:100%" onclick="openMapFromLobby()">🗺️ TROCAR MAPA</button>
+    </div>
+  </div>
+  <div class="lobbyActions">
+    <button onclick="closeLobby();openStageSelect()">🚀 IR PARA FASES</button>
+    <button class="secondary" onclick="openShopFromLobby()">🛍️ LOJA DE SKINS</button>
+    <button class="secondary" onclick="closeLobby()">VOLTAR</button>
+  </div>
+</div>
+
+<div id="shop" class="hidden">
+  <div class="panelHeader"><h2>🛍️ Loja de Skins</h2><b>🪙 <span id="shopCoins">0</span></b></div>
+  <p class="help">A cor da skin é aplicada no terno do seu personagem!</p>
+  <div id="skinGrid" class="grid"></div>
+  <button class="secondary" style="margin-top:15px" onclick="closeShop()">FECHAR</button>
+</div>
+
+<div id="mapSelect" class="hidden">
+  <div class="panelHeader"><h2>🗺️ Selecionar Mapa</h2></div>
+  <p class="help">Cada arena possui um design único de obstáculos e iluminação.</p>
+  <div id="mapGrid" class="grid"></div>
+  <button class="secondary" style="margin-top:15px" onclick="closeMapSelect()">FECHAR</button>
+</div>
+</div>
+
+<script>
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+const scoreEl=document.getElementById("score"),timeEl=document.getElementById("time");
+const coinsEl=document.getElementById("coins"),mapNameEl=document.getElementById("mapName"),shieldEl=document.getElementById("shieldStatus");
+const currentStageHud=document.getElementById("currentStageHud"),targetScoreHud=document.getElementById("targetScoreHud"),targetTimeHud=document.getElementById("targetTimeHud");
+
+const menu=document.getElementById("menu"),pauseMenu=document.getElementById("pauseMenu"),gameOver=document.getElementById("gameOver"),stageCleared=document.getElementById("stageCleared");
+const shop=document.getElementById("shop"),mapSelect=document.getElementById("mapSelect"),lobby=document.getElementById("lobby"),rankingPanel=document.getElementById("rankingPanel"),stageSelect=document.getElementById("stageSelect"),accessoryPanel=document.getElementById("accessoryPanel");
+const skinGrid=document.getElementById("skinGrid"),mapGrid=document.getElementById("mapGrid"),stageGrid=document.getElementById("stageGrid"),accessoryGrid=document.getElementById("accessoryGrid");
+
+let gameRunning=false,isPaused=false,score=0,survivalTime=0,startTime=0,lastTime=0,selectedMap=0;
+let currentStageIndex=0;
+let totalCoins=Number(localStorage.getItem("fujaCoins")||0);
+let selectedSkin=localStorage.getItem("fujaSkin")||"cyan";
+let selectedCharacter=localStorage.getItem("fujaCharacter")||"explorer";
+let highScores=JSON.parse(localStorage.getItem("fujaRanking")||'[]');
+let unlockedStages=Number(localStorage.getItem("fujaUnlockedStages")||1);
+let unlockedAccessories=JSON.parse(localStorage.getItem("fujaAccessories")||'[]');
+
+const keys={},particles=[];
+
+/* --- CONFIGURAÇÃO DAS 6 FASES --- */
+const stagesConfig=[
+ {id:1, name:"Fase 1: O Início", diff:"Fácil", badge:"easy", targetScore:30, targetTime:20, monsterSpeed:120, reward:{id:"boots", name:"👟 Botas de Mercúrio", desc:"+15% de Velocidade Base no Personagem"}},
+ {id:2, name:"Fase 2: Fuga Breve", diff:"Fácil", badge:"easy", targetScore:50, targetTime:30, monsterSpeed:145, reward:{id:"shield_plus", name:"🛡️ Escudo do Titã", desc:"Dobra a duração do Escudo (12 segundos)"}},
+ {id:3, name:"Fase 3: Labirinto Tenso", diff:"Média", badge:"medium", targetScore:80, targetTime:40, monsterSpeed:175, reward:{id:"magnet", name:"🧲 Ímã de Relíquias", desc:"Atrai moedas automaticamente quando próximo"}},
+ {id:4, name:"Fase 4: Pressão Total", diff:"Média", badge:"medium", targetScore:110, targetTime:50, monsterSpeed:200, reward:{id:"hourglass", name:"⏳ Ampulheta Temporal", desc:"Reduz a velocidade do Monstro em -20%"}},
+ {id:5, name:"Fase 5: Fúria Vermelha", diff:"Difícil", badge:"hard", targetScore:150, targetTime:60, monsterSpeed:230, reward:{id:"void_amulet", name:"🔮 Amuleto do Vazio", desc:"Portais de mudança de mapa surgem mais rápido (25s)"}},
+ {id:6, name:"Fase 6: O Desafio Final", diff:"Difícil", badge:"hard", targetScore:200, targetTime:75, monsterSpeed:260, reward:{id:"crown", name:"👑 Coroa Dimensional", desc:"+50% de Pontos e Moedas Coletadas"}}
+];
+
+/* --- ÁUDIO SINTETIZADO --- */
+let audioCtx=null,audioEnabled=true,musicTimer=null,musicStep=0;
+function initAudio(){if(!audioCtx){audioCtx=new(window.AudioContext||window.webkitAudioContext)();}if(audioCtx.state==='suspended'){audioCtx.resume();}}
+function toggleAudio(){
+  audioEnabled=!audioEnabled;
+  document.getElementById("audioToggleBtn").textContent=audioEnabled?"🔊 Som":"🔇 Mudo";
+  if(!audioEnabled&&musicTimer){clearInterval(musicTimer);musicTimer=null;}
+  else if(audioEnabled&&gameRunning&&!isPaused){startMusic();}
+}
+function playTone(freq,type,duration,vol=0.25){
+  if(!audioEnabled)return;initAudio();
+  try{
+    const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+    osc.type=type;osc.frequency.setValueAtTime(freq,audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol,audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+duration);
+    osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration);
+  }catch(e){}
+}
+function playKick(){
+  if(!audioEnabled)return;initAudio();
+  try{
+    const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+    osc.frequency.setValueAtTime(130,audioCtx.currentTime);osc.frequency.exponentialRampToValueAtTime(0.01,audioCtx.currentTime+0.12);
+    gain.gain.setValueAtTime(0.4,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.12);
+    osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+0.12);
+  }catch(e){}
+}
+function playCoinSound(){if(!audioEnabled)return;initAudio();playTone(987.77,"sine",0.08,0.3);setTimeout(()=>playTone(1318.51,"sine",0.15,0.35),60);}
+function playShieldSound(){if(!audioEnabled)return;initAudio();playTone(400,"triangle",0.1,0.3);setTimeout(()=>playTone(800,"triangle",0.2,0.35),140);}
+function playPortalSound(){if(!audioEnabled)return;initAudio();playTone(300,"sawtooth",0.1,0.4);setTimeout(()=>playTone(850,"triangle",0.25,0.4),160);}
+function playWinSound(){if(!audioEnabled)return;initAudio();playTone(523, "sine", 0.1, 0.4);setTimeout(()=>playTone(659, "sine", 0.1, 0.4),100);setTimeout(()=>playTone(783, "sine", 0.25, 0.5),200);}
+function playGameOverSound(){if(!audioEnabled)return;initAudio();playTone(300,"sawtooth",0.25,0.5);setTimeout(()=>playTone(150,"sawtooth",0.45,0.5),360);}
+
+const bassline=[110,110,130.81,110,146.83,110,130.81,98];
+const leadline=[220,329.63,261.63,329.63,293.66,329.63,392.00,261.63];
+function startMusic(){
+  if(!audioEnabled||musicTimer)return;initAudio();musicStep=0;
+  musicTimer=setInterval(()=>{
+    if(!gameRunning||isPaused)return;
+    if(musicStep%2===0)playKick();
+    const bFreq=bassline[musicStep%bassline.length];if(bFreq>0)playTone(bFreq,"sawtooth",0.1,0.18);
+    const lFreq=leadline[musicStep%leadline.length];if(lFreq>0)playTone(lFreq,"square",0.08,0.12);
+    musicStep++;
+  },110);
+}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
+
+const skins=[
+ {id:"cyan",name:"Ciano Neon",price:0,color:"#48dbfb",glow:"#48dbfb"},
+ {id:"gold",name:"Ouro Real",price:50,color:"#ffd32a",glow:"#ff9f1a"},
+ {id:"violet",name:"Espectro",price:100,color:"#a66cff",glow:"#8e5cff"},
+ {id:"lime",name:"Tóxico",price:150,color:"#7bed9f",glow:"#2ed573"},
+ {id:"red",name:"Infernal",price:250,color:"#ff6b81",glow:"#ff4757"},
+ {id:"ice",name:"Gelo Glacial",price:350,color:"#dff9fb",glow:"#70a1ff"}
+];
+const owned=new Set(JSON.parse(localStorage.getItem("fujaSkins")||'["cyan"]'));
+
+const characters=[
+ {id:"explorer",name:"Explorador",desc:"Equilibrado",speed:285,skin:"#f2c7a5",hair:"#25324f",clothes:"#1d5f83",outline:"#75d9ff",glow:"#48dbfb"},
+ {id:"runner",name:"Corredor",desc:"Mais rápido",speed:325,skin:"#c98b62",hair:"#7a3f18",clothes:"#1e7a4c",outline:"#71f0a5",glow:"#2ed573"},
+ {id:"shadow",name:"Sombra",desc:"Estilo Furtivo",speed:300,skin:"#dcae8a",hair:"#15131f",clothes:"#4b286f",outline:"#c58cff",glow:"#8e5cff"},
+ {id:"tank",name:"Titã",desc:"Resistente",speed:265,skin:"#b87345",hair:"#3b2415",clothes:"#8a4b20",outline:"#ffb36b",glow:"#ff7f11"},
+ {id:"cyborg",name:"Ciborgue",desc:"Alta Tecnologia",speed:300,skin:"#d8b08e",hair:"#26384d",clothes:"#28627a",outline:"#75d9ff",glow:"#1e90ff"},
+ {id:"demon",name:"Demônio",desc:"Veloz e Ágil",speed:340,skin:"#d99a7b",hair:"#38151d",clothes:"#7b2434",outline:"#ff7189",glow:"#ff4757"}
+];
+
+const maps=[
+ {name:"Templo Vulcânico",bg:"#1a0808",grid:"#ff330012",accent:"#ff4400",obs:[{x:330,y:90,w:34,h:190},{x:650,y:340,w:34,h:190},{x:130,y:455,w:190,h:28},{x:700,y:95,w:210,h:28}]},
+ {name:"Abismo Cyberpunk",bg:"#050b1e",grid:"#00f0ff15",accent:"#ff0077",obs:[{x:250,y:90,w:180,h:28},{x:670,y:90,w:180,h:28},{x:250,y:502,w:180,h:28},{x:670,y:502,w:180,h:28},{x:535,y:190,w:30,h:240}]},
+ {name:"Pântano Espectral",bg:"#0b1a0e",grid:"#39ff1412",accent:"#00ffcc",obs:[{x:180,y:120,w:55,h:190},{x:450,y:70,w:55,h:170},{x:790,y:150,w:55,h:200},{x:330,y:430,w:220,h:45},{x:650,y:430,w:180,h:45}]},
+ {name:"Cemitério Noturno",bg:"#120c1f",grid:"#9d4edd15",accent:"#c77dff",obs:[{x:180,y:80,w:30,h:460},{x:890,y:80,w:30,h:460},{x:360,y:130,w:380,h:28},{x:360,y:462,w:380,h:28}]}
+];
+
+const player={x:150,y:310,size:22,speed:285,hasShield:false,shieldTime:0};
+const monster={x:930,y:310,size:32,speed:150,color:"#ff4757"};
+let coin={x:500,y:250,radius:11};
+let shieldPowerUp={x:-100,y:-100,active:false,radius:12};
+let portalItem={x:-100,y:-100,active:false,radius:16,timer:0};
+let obstacles=maps[0].obs;
+
+document.addEventListener("keydown",e=>{
+ const key=e.key.toLowerCase();
+ keys[key]=true;
+ initAudio();
+ if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key)&&document.activeElement.tagName!=="INPUT")e.preventDefault();
+ if(e.key===" "&&gameRunning&&document.activeElement.tagName!=="INPUT")togglePause();
+ if(e.key==="Escape"){if(gameRunning)togglePause();else quitToMenu();}
+});
+document.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+function hasAcc(id){return unlockedAccessories.includes(id);}
+
+function togglePause(){
+  if(!gameRunning)return;
+  isPaused=!isPaused;
+  if(isPaused){pauseMenu.classList.remove("hidden");stopMusic();}
+  else{pauseMenu.classList.add("hidden");lastTime=performance.now();startMusic();requestAnimationFrame(gameLoop);}
+}
+
+function quitToMenu(){
+  gameRunning=false;isPaused=false;stopMusic();closePanels();
+  pauseMenu.classList.add("hidden");gameOver.classList.add("hidden");stageCleared.classList.add("hidden");lobby.classList.add("hidden");
+  menu.classList.remove("hidden");
+}
+
+function save(){
+  localStorage.setItem("fujaCoins",String(totalCoins));
+  localStorage.setItem("fujaSkin",selectedSkin);
+  localStorage.setItem("fujaSkins",JSON.stringify([...owned]));
+  localStorage.setItem("fujaRanking",JSON.stringify(highScores));
+  localStorage.setItem("fujaUnlockedStages",String(unlockedStages));
+  localStorage.setItem("fujaAccessories",JSON.stringify(unlockedAccessories));
+}
+
+function updateHUD(){
+  const cfg = stagesConfig[currentStageIndex];
+  currentStageHud.textContent=cfg.id;
+  scoreEl.textContent=score;
+  targetScoreHud.textContent=cfg.targetScore;
+  timeEl.textContent=Math.floor(survivalTime);
+  targetTimeHud.textContent=cfg.targetTime;
+  coinsEl.textContent=totalCoins;
+  mapNameEl.textContent=maps[selectedMap].name;
+  shieldEl.textContent=player.hasShield?`${Math.ceil(player.shieldTime)}s`:"Off";
+  shieldEl.style.color=player.hasShield?"#70a1ff":"#fff";
+}
+
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function circleCollision(a,b,r){return distance(a,b)<r}
+function collidesWithObstacle(x,y,size){
+ return obstacles.some(o=>x+size>o.x&&x-size<o.x+o.w&&y+size>o.y&&y-size<o.y+o.h);
+}
+
+function randomCoin(){
+ for(let tries=0;tries<100;tries++){
+  const x=45+Math.random()*(canvas.width-90),y=70+Math.random()*(canvas.height-115);
+  if(!collidesWithObstacle(x,y,24)){coin.x=x;coin.y=y;return;}
+ }
+ coin.x=canvas.width/2;coin.y=canvas.height/2;
+}
+
+function trySpawnShield(){
+ if(shieldPowerUp.active||player.hasShield) return;
+ if(Math.random()<0.002){
+   for(let tries=0;tries<100;tries++){
+    const x=45+Math.random()*(canvas.width-90),y=70+Math.random()*(canvas.height-115);
+    if(!collidesWithObstacle(x,y,24)){shieldPowerUp.x=x;shieldPowerUp.y=y;shieldPowerUp.active=true;return;}
+   }
+ }
+}
+
+function updatePortalSystem(dt){
+ portalItem.timer += dt;
+ const cooldown = hasAcc("void_amulet") ? 25 : 40;
+ if(portalItem.timer >= cooldown && !portalItem.active){
+   portalItem.timer = 0;
+   for(let tries=0;tries<100;tries++){
+    const x=60+Math.random()*(canvas.width-120),y=80+Math.random()*(canvas.height-160);
+    if(!collidesWithObstacle(x,y,32)){portalItem.x=x;portalItem.y=y;portalItem.active=true;break;}
+   }
+ }
+}
+
+function switchMapMidGame(){
+ let newMap;
+ do { newMap = Math.floor(Math.random() * maps.length); } while(newMap === selectedMap);
+ selectedMap = newMap;
+ obstacles = maps[selectedMap].obs;
+ playPortalSound();
+ for(let i=0;i<30;i++) particles.push({x:portalItem.x,y:portalItem.y,vx:(Math.random()-.5)*350,vy:(Math.random()-.5)*350,life:.8,color:"#e056fd"});
+ if(collidesWithObstacle(coin.x,coin.y,24)) randomCoin();
+}
+
+function setMap(i){
+ selectedMap=i;obstacles=maps[i].obs;
+ player.x=150;player.y=310;monster.x=930;monster.y=310;randomCoin();updateHUD();
+ if(mapSelect.dataset.fromLobby==="1"){mapSelect.dataset.fromLobby="";mapSelect.classList.add("hidden");lobby.classList.remove("hidden");renderLobby();}
+}
+
+function startGame(stageIdx=0){
+ initAudio();closePanels();
+ currentStageIndex = stageIdx;
+ const cfg = stagesConfig[currentStageIndex];
+
+ gameRunning=true;isPaused=false;score=0;survivalTime=0;
+ obstacles=maps[selectedMap].obs;
+ player.x=150;player.y=310;monster.x=930;monster.y=310;
+ 
+ let baseSpeed = (characters.find(c=>c.id===selectedCharacter)||characters[0]).speed;
+ if(hasAcc("boots")) baseSpeed *= 1.15;
+ player.speed = baseSpeed;
+
+ let mSpeed = cfg.monsterSpeed;
+ if(hasAcc("hourglass")) mSpeed *= 0.80;
+ monster.speed = mSpeed;
+
+ player.hasShield=false;player.shieldTime=0;shieldPowerUp.active=false;
+ portalItem.active=false;portalItem.timer=0;
+ particles.length=0;startTime=performance.now();lastTime=startTime;
+ 
+ menu.classList.add("hidden");pauseMenu.classList.add("hidden");gameOver.classList.add("hidden");stageCleared.classList.add("hidden");
+ randomCoin();updateHUD();startMusic();requestAnimationFrame(gameLoop);
+}
+
+function movePlayer(dt){
+ let dx=0,dy=0;
+ if(keys.w||keys.arrowup)dy--;if(keys.s||keys.arrowdown)dy++;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;
+ if(dx||dy){
+  const len=Math.hypot(dx,dy);dx/=len;dy/=len;
+  const nx=player.x+dx*player.speed*dt,ny=player.y+dy*player.speed*dt;
+  if(nx>player.size&&nx<canvas.width-player.size&&!collidesWithObstacle(nx,player.y,player.size))player.x=nx;
+  if(ny>player.size&&ny<canvas.height-player.size&&!collidesWithObstacle(player.x,ny,player.size))player.y=ny;
+ }
+}
+
+function moveMonster(dt){
+ let dx=player.x-monster.x,dy=player.y-monster.y,len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;
+ const nx=monster.x+dx*monster.speed*dt,ny=monster.y+dy*monster.speed*dt;
+ if(!collidesWithObstacle(nx,monster.y,monster.size))monster.x=nx;
+ if(!collidesWithObstacle(monster.x,ny,monster.size))monster.y=ny;
+}
+
+function collectItems(dt){
+ if(hasAcc("magnet")){
+   const d = distance(player, coin);
+   if(d < 140){
+     coin.x += (player.x - coin.x) * 4 * dt;
+     coin.y += (player.y - coin.y) * 4 * dt;
+   }
+ }
+
+ if(circleCollision(player,coin,32)){
+  const gain = hasAcc("crown") ? 15 : 10;
+  score += gain; totalCoins += gain; save();
+  playCoinSound();
+  for(let i=0;i<14;i++)particles.push({x:coin.x,y:coin.y,vx:(Math.random()-.5)*180,vy:(Math.random()-.5)*180,life:.5,color:"#ffd32a"});
+  randomCoin();
+ }
+
+ if(shieldPowerUp.active && circleCollision(player,shieldPowerUp,32)){
+   shieldPowerUp.active=false;
+   player.hasShield=true;
+   player.shieldTime = hasAcc("shield_plus") ? 12 : 6;
+   playShieldSound();
+   for(let i=0;i<16;i++)particles.push({x:player.x,y:player.y,vx:(Math.random()-.5)*200,vy:(Math.random()-.5)*200,life:.6,color:"#70a1ff"});
+ }
+
+ if(portalItem.active && circleCollision(player,portalItem,36)){
+   portalItem.active=false;
+   switchMapMidGame();
+ }
+
+ if(player.hasShield){
+   player.shieldTime-=dt;
+   if(player.shieldTime<=0){player.hasShield=false;player.shieldTime=0;}
+ }
+}
+
+function checkStageWin(){
+ const cfg = stagesConfig[currentStageIndex];
+ if(score >= cfg.targetScore && survivalTime >= cfg.targetTime){
+   gameRunning = false;
+   stopMusic();
+   playWinSound();
+
+   const reward = cfg.reward;
+   if(!unlockedAccessories.includes(reward.id)){
+     unlockedAccessories.push(reward.id);
+   }
+
+   if(currentStageIndex + 2 > unlockedStages){
+     unlockedStages = Math.min(6, currentStageIndex + 2);
+   }
+   save();
+
+   document.getElementById("stageClearedMsg").textContent = `Você conquistou a ${cfg.name}!`;
+   document.getElementById("rewardName").textContent = reward.name;
+   document.getElementById("rewardDesc").textContent = reward.desc;
+
+   const nextBtn = document.getElementById("nextStageBtn");
+   if(currentStageIndex < 5){
+     nextBtn.style.display = "inline-block";
+   } else {
+     nextBtn.style.display = "none";
+   }
+
+   stageCleared.classList.remove("hidden");
+ }
+}
+
+function startNextStage(){
+ if(currentStageIndex < 5){
+   startGame(currentStageIndex + 1);
+ }
+}
+
+function gameOverNow(){
+ gameRunning=false;
+ stopMusic();
+ playGameOverSound();
+ document.getElementById("finalStageNumber").textContent=currentStageIndex+1;
+ document.getElementById("finalScore").textContent=score;
+ document.getElementById("finalTime").textContent=Math.floor(survivalTime);
+ 
+ const form = document.getElementById("saveScoreForm");
+ const input = document.getElementById("playerName");
+ const btn = document.getElementById("saveScoreBtn");
+ input.value = "";input.disabled = false;btn.disabled = false;btn.textContent = "SALVAR";
+ form.style.display = "flex";
+
+ gameOver.classList.remove("hidden");
+}
+
+function savePlayerScore(){
+ const input = document.getElementById("playerName");
+ const btn = document.getElementById("saveScoreBtn");
+ const name = input.value.trim() || "Anônimo";
+
+ highScores.push({name: name, score: score, time: Math.floor(survivalTime)});
+ highScores.sort((a,b)=>b.score - a.score);
+ highScores = highScores.slice(0, 5);
+ save();
+
+ input.disabled = true;btn.disabled = true;btn.textContent = "SALVO!";
+}
+
+function updateParticles(dt){
+ for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1);}
+}
+
+function drawBackground(){
+ const m=maps[selectedMap];ctx.fillStyle=m.bg;ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.strokeStyle=m.grid;ctx.lineWidth=1;
+ for(let x=0;x<canvas.width;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.stroke();}
+ for(let y=0;y<canvas.height;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke();}
+ const g=ctx.createRadialGradient(canvas.width/2,canvas.height/2,80,canvas.width/2,canvas.height/2,650);
+ g.addColorStop(0,"transparent");g.addColorStop(1,"#000c");ctx.fillStyle=g;ctx.fillRect(0,0,canvas.width,canvas.height);
+}
+
+function drawObstacles(){
+ for(const o of obstacles){
+  const g=ctx.createLinearGradient(o.x,o.y,o.x+o.w,o.y+o.h);g.addColorStop(0,"#2a1435");g.addColorStop(1,"#120817");
+  ctx.fillStyle=g;ctx.shadowColor="#0008";ctx.shadowBlur=12;ctx.fillRect(o.x,o.y,o.w,o.h);ctx.shadowBlur=0;
+  ctx.strokeStyle=maps[selectedMap].accent;ctx.lineWidth=2;ctx.strokeRect(o.x,o.y,o.w,o.h);
+ }
+}
+
+function drawCoin(){
+ ctx.save();ctx.translate(coin.x,coin.y);ctx.rotate(performance.now()/600);
+ ctx.shadowColor="#ffd32a";ctx.shadowBlur=18;ctx.beginPath();ctx.arc(0,0,coin.radius,0,Math.PI*2);ctx.fillStyle="#ffd32a";ctx.fill();ctx.shadowBlur=0;
+ ctx.strokeStyle="#fff0a3";ctx.lineWidth=2;ctx.stroke();ctx.restore();
+}
+
+function drawShieldPowerUp(){
+ if(!shieldPowerUp.active) return;
+ ctx.save();ctx.translate(shieldPowerUp.x,shieldPowerUp.y);
+ ctx.shadowColor="#70a1ff";ctx.shadowBlur=20;ctx.beginPath();ctx.arc(0,0,shieldPowerUp.radius,0,Math.PI*2);ctx.fillStyle="#70a1ff";ctx.fill();
+ ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.stroke();ctx.restore();
+}
+
+function drawPortalItem(){
+ if(!portalItem.active) return;
+ ctx.save();ctx.translate(portalItem.x,portalItem.y);ctx.rotate(performance.now()/300);
+ ctx.shadowColor="#e056fd";ctx.shadowBlur=25;ctx.beginPath();ctx.arc(0,0,portalItem.radius,0,Math.PI*2);ctx.fillStyle="#be2edd";ctx.fill();
+ ctx.strokeStyle="#ff793f";ctx.lineWidth=3;ctx.stroke();ctx.restore();
+}
+
+function getEquippedSkinColor(){
+ const sk=skins.find(s=>s.id===selectedSkin);
+ return sk ? sk.color : "#48dbfb";
+}
+
+function drawAvatarPlayer(x,y,charObj){
+ ctx.save();ctx.translate(x,y);
+ const customSkinColor=getEquippedSkinColor();
+ ctx.shadowColor=customSkinColor;ctx.shadowBlur=16;
+
+ if(player.hasShield){
+   ctx.strokeStyle="#70a1ff";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,2,26,0,Math.PI*2);ctx.stroke();
+ }
+
+ ctx.fillStyle=customSkinColor;ctx.strokeStyle=charObj.outline;ctx.lineWidth=2;
+ ctx.beginPath();ctx.roundRect(-14,-2,28,22,6);ctx.fill();ctx.stroke();
+ ctx.fillStyle=charObj.skin;ctx.beginPath();ctx.arc(0,-10,14,0,Math.PI*2);ctx.fill();ctx.stroke();
+ ctx.fillStyle=charObj.hair;ctx.beginPath();ctx.arc(0,-13,15,Math.PI,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#07101a";ctx.beginPath();ctx.arc(-5,-9,2,0,Math.PI*2);ctx.arc(5,-9,2,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}
+
+function drawMonster(x,y,size,color,glow){
+ ctx.save();ctx.shadowColor=glow;ctx.shadowBlur=22;
+ const g=ctx.createRadialGradient(x-size*.3,y-size*.35,2,x,y,size);g.addColorStop(0,"#fff");g.addColorStop(.18,color);g.addColorStop(1,color);
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x-size*.3,y-size*.2,7,0,Math.PI*2);ctx.arc(x+size*.3,y-size*.2,7,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#350000";ctx.fillRect(x-13,y+8,26,9);ctx.restore();
+}
+
+function drawParticles(){
+ for(const p of particles){
+   ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.color||"#ffd32a";
+   ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+}
+
+function draw(){
+ drawBackground();drawObstacles();drawCoin();drawShieldPowerUp();drawPortalItem();drawParticles();
+ const c=characters.find(x=>x.id===selectedCharacter)||characters[0];
+ drawAvatarPlayer(player.x,player.y,c);
+ drawMonster(monster.x,monster.y,monster.size,monster.color,"#ff4757");
+}
+
+function gameLoop(now){
+ if(!gameRunning || isPaused) return;
+ const dt=Math.min((now-lastTime)/1000,.05);lastTime=now;survivalTime=(now-startTime)/1000;
+ movePlayer(dt);moveMonster(dt);collectItems(dt);trySpawnShield();updatePortalSystem(dt);updateParticles(dt);
+ checkStageWin();
+
+ if(distance(player,monster)<player.size+monster.size){
+   if(player.hasShield){
+     player.hasShield=false;player.shieldTime=0;
+     monster.x = monster.x > player.x ? monster.x+130 : monster.x-130;
+     monster.y = monster.y > player.y ? monster.y+130 : monster.y-130;
+   } else {
+     gameOverNow();draw();return;
+   }
+ }
+ updateHUD();draw();requestAnimationFrame(gameLoop);
+}
+
+function openLobby(){closePanels();menu.classList.add("hidden");gameOver.classList.add("hidden");lobby.classList.remove("hidden");renderLobby();}
+function closeLobby(){lobby.classList.add("hidden");menu.classList.remove("hidden");}
+
+function avatarHTML(c){
+ const color = getEquippedSkinColor();
+ return `<div class="avatar" style="--skin:${c.skin};--hair:${c.hair};--clothes:${color};--outline:${c.outline};--accent:${c.glow}">
+   <div class="hair"></div><div class="head"></div>
+   <div class="eye left"></div><div class="eye right"></div>
+   <div class="body"></div><div class="arm left"></div><div class="arm right"></div>
+   <div class="badge"></div>
+ </div>`;
+}
+
+function renderLobby(){
+ const grid=document.getElementById("characterGrid");grid.innerHTML="";
+ characters.forEach(c=>{
+  const card=document.createElement("div");card.className="characterCard"+(selectedCharacter===c.id?" selected":"");
+  card.innerHTML=`<div class="characterAvatar">${avatarHTML(c)}</div><b>${c.name}</b><small>${c.desc}</small><small>⚡ ${c.speed} vel</small>`;
+  card.onclick=()=>{selectedCharacter=c.id;localStorage.setItem("fujaCharacter",selectedCharacter);renderLobby();};
+  grid.appendChild(card);
+ });
+ const c=characters.find(x=>x.id===selectedCharacter)||characters[0];
+ document.getElementById("selectedCharacterInfo").innerHTML=`<div class="characterCard selected" style="cursor:default"><div class="characterAvatar">${avatarHTML(c)}</div><h3>${c.name}</h3><p>${c.desc}. Velocidade base: <b>${c.speed}</b>.</p></div>`;
+ document.getElementById("lobbyMapName").textContent=maps[selectedMap].name;
+}
+
+function openMapFromLobby(){mapSelect.dataset.fromLobby="1";openMapSelect();}
+function openShopFromLobby(){shop.dataset.fromLobby="1";openShop();}
+
+function openStageSelect(){closePanels();stageSelect.classList.remove("hidden");menu.classList.add("hidden");renderStageSelect();}
+function closeStageSelect(){stageSelect.classList.add("hidden");if(!gameRunning)menu.classList.remove("hidden");}
+
+function openAccessoryPanel(){closePanels();accessoryPanel.classList.remove("hidden");menu.classList.add("hidden");renderAccessories();}
+function closeAccessoryPanel(){accessoryPanel.classList.add("hidden");if(!gameRunning)menu.classList.remove("hidden");}
+
+function openShop(){shop.classList.remove("hidden");menu.classList.add("hidden");gameOver.classList.add("hidden");renderShop();}
+function openMapSelect(){mapSelect.classList.remove("hidden");menu.classList.add("hidden");gameOver.classList.add("hidden");renderMaps();}
+function openRanking(){closePanels();rankingPanel.classList.remove("hidden");menu.classList.add("hidden");gameOver.classList.add("hidden");renderRanking();}
+
+function closePanels(){shop.classList.add("hidden");mapSelect.classList.add("hidden");rankingPanel.classList.add("hidden");stageSelect.classList.add("hidden");accessoryPanel.classList.add("hidden");}
+function closeShop(){shop.classList.add("hidden");if(shop.dataset.fromLobby==="1"){shop.dataset.fromLobby="";lobby.classList.remove("hidden");renderLobby();}else if(!gameRunning)menu.classList.remove("hidden");}
+function closeMapSelect(){mapSelect.classList.add("hidden");if(mapSelect.dataset.fromLobby==="1"){mapSelect.dataset.fromLobby="";lobby.classList.remove("hidden");renderLobby();}else if(!gameRunning)menu.classList.remove("hidden");}
+function closeRanking(){rankingPanel.classList.add("hidden");if(!gameRunning)menu.classList.remove("hidden");}
+
+function renderStageSelect(){
+ stageGrid.innerHTML="";
+ stagesConfig.forEach((s, idx)=>{
+   const isUnlocked = idx + 1 <= unlockedStages;
+   const card = document.createElement("div");card.className="card";
+   card.innerHTML = `
+     <span class="badge ${s.badge}">${s.diff}</span>
+     <h3 style="margin:10px 0 5px">${s.name}</h3>
+     <small>Objetivos: 🪙 ${s.targetScore} pts | ⏱️ ${s.targetTime}s</small>
+     <small style="color:#ffd32a">🎁 Recompensa: ${s.reward.name}</small>
+   `;
+   const btn = document.createElement("button");
+   btn.textContent = isUnlocked ? "JOGAR FASE" : "🔒 BLOQUEADA";
+   btn.disabled = !isUnlocked;
+   btn.onclick = ()=> { closeStageSelect(); startGame(idx); };
+   card.appendChild(btn);
+   stageGrid.appendChild(card);
+ });
+}
+
+function renderAccessories(){
+ accessoryGrid.innerHTML="";
+ stagesConfig.forEach(s=>{
+   const isUnlocked = hasAcc(s.reward.id);
+   const card = document.createElement("div");card.className="card";
+   card.style.opacity = isUnlocked ? "1" : "0.4";
+   card.innerHTML = `
+     <h3 style="margin:5px 0">${s.reward.name}</h3>
+     <p style="font-size:13px;margin:5px 0">${s.reward.desc}</p>
+     <small style="color:${isUnlocked?'#2ed573':'#ff4757'}">${isUnlocked?'✅ DESBLOQUEADO':'🔒 Vença a '+s.name}</small>
+   `;
+   accessoryGrid.appendChild(card);
+ });
+}
+
+function renderRanking(){
+ const container = document.getElementById("rankingListContainer");container.innerHTML = "";
+ if(highScores.length === 0){container.innerHTML = `<div style="text-align:center;color:#9da6c4;padding:20px;">Nenhuma pontuação registrada ainda. Seja o primeiro!</div>`;return;}
+ highScores.forEach((item, index)=>{
+   const div = document.createElement("div");div.className = `rankingItem ${index===0?'top1':''}`;
+   div.innerHTML = `<span>#${index+1} ${item.name}</span><span>🪙 ${item.score} pts (${item.time}s)</span>`;
+   container.appendChild(div);
+ });
+}
+
+function renderShop(){
+ document.getElementById("shopCoins").textContent=totalCoins;skinGrid.innerHTML="";
+ skins.forEach(s=>{
+  const card=document.createElement("div");card.className="card";
+  const isOwned=owned.has(s.id),isSelected=selectedSkin===s.id;
+  card.innerHTML=`<div class="swatch" style="background:radial-gradient(circle at 35% 30%,#fff,${s.color} 25%,${s.glow} 70%,#101326);box-shadow:0 0 25px ${s.glow}"></div><b>${s.name}</b><small>${s.price===0?"Grátis":"🪙 "+s.price+" moedas"}</small>`;
+  const btn=document.createElement("button");btn.textContent=isSelected?"EQUIPADA":isOwned?"EQUIPAR":"COMPRAR";
+  if(isSelected)btn.disabled=true;
+  btn.onclick=()=>{
+    if(isOwned){selectedSkin=s.id;save();renderShop();}
+    else if(totalCoins>=s.price){totalCoins-=s.price;owned.add(s.id);selectedSkin=s.id;save();renderShop();}
+    else alert("Você não tem moedas suficientes.");
+  };
+  card.appendChild(btn);skinGrid.appendChild(card);
+ });
+}
+
+function renderMaps(){
+ mapGrid.innerHTML="";
+ maps.forEach((m,i)=>{
+  const card=document.createElement("div");card.className="card";
+  card.innerHTML=`<div class="mapPreview" style="background:${m.bg};border:1px solid ${m.accent}"></div><b>${m.name}</b><small>${m.obs.length} obstáculos</small>`;
+  const btn=document.createElement("button");btn.textContent=selectedMap===i?"SELECIONADO":"SELECIONAR MAPA";btn.onclick=()=>{setMap(i);closePanels();};
+  card.appendChild(btn);mapGrid.appendChild(card);
+ });
+}
+
+updateHUD();draw();
+</script>
+</body>
+</html>
